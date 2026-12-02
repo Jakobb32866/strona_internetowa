@@ -34,7 +34,8 @@ Potem http://localhost:4173. Pliki otwarte bezpośrednio z dysku też działają
 
 ## Do uzupełnienia przed publikacją
 
-- Formularz kontaktowy wysyła wiadomości przez FormSubmit (formsubmit.co). Na razie główny adres to jaszoch@gmail.com, a kontakt@formnest.pl dostaje kopię (stałe `ENDPOINT` i `COPY` w sekcji formularza w `js/site.js`). Przed publikacją trzeba raz wysłać formularz i kliknąć link aktywacyjny, który przyjdzie na jaszoch@gmail.com. Do tego czasu wysyłka kończy się komunikatem o błędzie. Po założeniu skrzynki kontakt@formnest.pl można zamienić adresy z powrotem (wtedy aktywacja przyjdzie na nowy główny adres).
+- Formularz kontaktowy wysyła wiadomości przez FormSubmit (formsubmit.co) na jaszoch@gmail.com (stała `ENDPOINT` w sekcji formularza w `js/site.js`). Adres kontakt@formnest.pl nie jest osobną skrzynką: ImprovMX przekierowuje go na jaszoch@gmail.com, dlatego formularz nie wysyła już kopii. FormSubmit aktywuje formularz osobno dla każdego adresu strony (np. po przejściu z http na https), więc po takiej zmianie trzeba raz wysłać formularz i kliknąć link aktywacyjny, który przyjdzie na jaszoch@gmail.com. Do tego czasu wysyłka kończy się komunikatem o błędzie.
+- FormSubmit od listopada 2026 często nie odpowiada (Cloudflare 522), a dla https://formnest.pl nie był jeszcze aktywowany (aktywacja z 15.10 dotyczyła http). Dlatego wysyłka ma limit 12 s, a gdy się nie uda, formularz pokazuje przycisk „Otwórz gotową wiadomość”: link `mailto:` na kontakt@formnest.pl ze wszystkimi wpisanymi danymi. Docelowo warto przejść na usługę z kluczem dostępu (np. Web3Forms) albo własny endpoint.
 - Dane z formularza przechodzą przez FormSubmit, więc warto to opisać w polityce prywatności.
 - Brak danych firmy w stopce (nazwa spółki, adres, NIP) i polityki prywatności.
 - Brak obrazka do udostępniania (`og:image`).

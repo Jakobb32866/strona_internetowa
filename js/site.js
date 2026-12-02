@@ -331,23 +331,31 @@
     }
 
     // sent through FormSubmit (formsubmit.co): no account, the first message has to be activated from the main address.
-    // For now jaszoch@gmail.com is the main address and kontakt@formnest.pl gets a copy, until that mailbox exists.
-    const ENDPOINT = "https://formsubmit.co/ajax/jaszoch@gmail.com", COPY = "kontakt@formnest.pl";
+    // kontakt@formnest.pl is only forwarded (ImprovMX) to jaszoch@gmail.com, so messages go straight there with no copy.
+    // FormSubmit is often down (Cloudflare 522) and needs activation per site address, so a failed send
+    // falls back to a ready e-mail with the same data instead of losing the request.
+    const ENDPOINT = "https://formsubmit.co/ajax/jaszoch@gmail.com", MAILTO = "kontakt@formnest.pl", TIMEOUT = 12000;
     const send = $("#f-send"), status = $("#form-done");
     const say = (html, err) => { status.innerHTML = html; status.classList.toggle("is-error", !!err); status.hidden = false; };
+    const mailHref = (subject, fields) => {
+      const lines = Object.entries(fields).map(([k, v]) => `${k}: ${k === "Wiadomość" ? v.slice(0, 1200) : v}`);
+      return `mailto:${MAILTO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
+    };
     form.addEventListener("submit", async e => {
       e.preventDefault();
       checkTel();
       if (!form.reportValidity()) return;
       const pref = form.querySelector('input[name="pref"]:checked').value;
-      const data = {
+      const fields = {
         "Imię i nazwisko": f("f-name"), "Firma": f("f-company"), "E-mail": f("f-mail"), "Telefon": f("f-tel"),
         "Preferowana forma kontaktu": pref, "Wiadomość": f("f-msg") || "(brak)",
-        _subject: `Spotkanie FormNest: ${f("f-company")}`, _replyto: f("f-mail"), _cc: COPY, _template: "table", _honey: $("#f-honey").value,
       };
+      const subject = `Spotkanie FormNest: ${f("f-company")}`;
+      const data = { ...fields, _subject: subject, _replyto: f("f-mail"), _template: "table", _honey: $("#f-honey").value };
       send.disabled = true; send.textContent = "Wysyłanie…"; status.hidden = true;
+      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), TIMEOUT);
       try {
-        const res = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data) });
+        const res = await fetch(ENDPOINT, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data), signal: ctrl.signal });
         const json = await res.json().catch(() => ({}));
         if (!res.ok || String(json.success) !== "true") throw new Error(json.message || res.status);
         form.querySelectorAll("input, textarea, button").forEach(el => el.disabled = true);
@@ -357,8 +365,13 @@
         // on phones the building is above the form: show the roof going up
         if (bh && innerWidth < 1000) bh.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "center" });
       } catch (err) {
-        send.disabled = false; send.textContent = "Wyślij";
-        say('<b>Nie udało się wysłać wiadomości.</b>Prosimy spróbować ponownie, napisać na adres <a href="mailto:kontakt@formnest.pl">kontakt@formnest.pl</a> albo zadzwonić pod numer <a href="tel:+48510502354">+48 510 502 354</a>.', true);
+        send.disabled = false; send.textContent = "Wyślij ponownie";
+        say('<b>Nie udało się wysłać formularza.</b>Wpisane dane można wysłać jako gotową wiadomość e-mail na adres kontakt@formnest.pl albo zadzwonić pod numer <a href="tel:+48510502354">+48 510 502 354</a>.' +
+          '<a class="btn btn-sm form-mail" href=""></a>', true);
+        const a = $(".form-mail", status);
+        a.href = mailHref(subject, fields); a.textContent = "Otwórz gotową wiadomość";
+      } finally {
+        clearTimeout(timer);
       }
     });
   }
